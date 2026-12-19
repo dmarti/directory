@@ -89,34 +89,43 @@ def extract_domains(text):
 
     domains = set()
     
-    # Extract full URLs first - these are the authoritative domain sources
-    http_pattern = r'https?://([^/\s]+)'
-    for match in re.finditer(http_pattern, text):
-        domains.add(match.group(1).lower())
-
-    # Find standalone domains like www.example.com or example.com
-    # Only add if NOT a substring of an already-captured domain
-    domain_pattern = r'\b([a-zA-Z0-9](?:[a-zA-Z0-9-]+\.)*[a-zA-Z]{2,}\.[a-zA-Z]{2,})\b'
-    for match in re.finditer(domain_pattern, text):
-        potential_domain = match.group(1).lower()
-        # Skip if it's part of a URL already captured
-        already_have = any(domain.endswith(potential_domain) or potential_domain in domain for domain in domains if domain != potential_domain)
-        if already_have:
-            continue
-        # Skip common false positives
-        if potential_domain in ['www', 'co', 'com', 'org', 'net', 'io', 'ai']:
-            continue
-        domains.add(potential_domain)
-
     # Handle semicolon-separated lists (e.g., multiple websites)
+    # Each part should be a full URL or domain
     if ';' in text:
         for part in text.split(';'):
-            domains.update(extract_domains(part))
-
+            domains.update(extract_domains(part.strip()))
+        return domains
+    
     # Handle comma-separated lists in URLs field
     if ',' in text and len(text.split(',')) > 1:
         for part in text.split(','):
-            domains.update(extract_domains(part))
+            domains.update(extract_domains(part.strip()))
+        return domains
+
+    text = text.strip()
+    if not text:
+        return domains
+    
+    # Find URLs with http/https - extract the full domain
+    http_pattern = r'https?://([^/\s]+)'
+    for match in re.finditer(http_pattern, text):
+        domain = match.group(1).lower()
+        domains.add(domain)
+        return domains  # If we found a full URL, that's the authoritative domain
+    
+    # For plain domains (without http/https), extract the domain
+    # Only match complete domains, not substrings within other domains
+    domain_pattern = r'\b([a-zA-Z0-9](?:[a-zA-Z0-9-]+\.)*[a-zA-Z]{2,}\.[a-zA-Z]{2,})\b'
+    for match in re.finditer(domain_pattern, text):
+        potential_domain = match.group(1).lower()
+        # Skip common false positives
+        if potential_domain in ['www', 'co', 'com', 'org', 'net', 'io', 'ai']:
+            continue
+        # Skip if it's a subdomain-like term (substring of a real domain)
+        # e.g., "search" from "freepeople-search.com"
+        if '-' in text or '_' in text:
+            continue
+        domains.add(potential_domain)
 
     return domains
 
