@@ -1,11 +1,117 @@
+#!/usr/bin/env python3
+"""
+California Data Broker Registry Processor
+
+Reads the California Data Broker Registry CSV file and extracts domain information.
+"""
+
+import csv
+import os
+import re
+from collections import defaultdict
 
 
-def read_california_file:
-# TODO read the CSV file from archive.
-# For each row, print all domain names mentioned.
-# List all rows that include the same domains.
+def read_california_file():
+    """Read the CSV file from archive and process data broker information."""
+    csv_path = os.path.join(
+        os.path.dirname(os.path.dirname(__file__)),
+        "archive",
+        "California Data Broker Registry 2026.csv"
+    )
+    
+    if not os.path.exists(csv_path):
+        print(f"Error: CSV file not found at {csv_path}")
+        return
+    
+    # Dictionary to track domains and their rows
+    domain_to_brokers = defaultdict(list)
+    
+    with open(csv_path, 'r', encoding='utf-8') as f:
+        reader = csv.DictReader(f)
+        
+        for row in reader:
+            broker_name = row.get('Data broker name:', '').strip()
+            dba = row.get('Doing Business As (DBA), if applicable:', '').strip()
+            websites_field = row.get('Data broker primary website:', '').strip()
+            
+            # Extract domains from the primary website field only (first occurrence)
+            if websites_field:
+                domains = extract_domains(websites_field)
+                for domain in domains:
+                    domain_to_brokers[domain].append({
+                        'broker_name': broker_name,
+                        'dba': dba,
+                        'website': websites_field
+                    })
+    
+    # Print results
+    print("=" * 80)
+    print("California Data Broker Registry - Domain Analysis")
+    print("=" * 80)
+    print()
+    
+    # Group brokers by shared domains
+    shared_domains = {d: bs for d, bs in domain_to_brokers.items() if len(bs) > 1}
+    
+    if shared_domains:
+        print(f"\nFound {len(shared_domains)} domain(s) mentioned in multiple data broker rows:")
+        print()
+        for domain, brokers in sorted(shared_domains.items()):
+            print(f"Domain: {domain}")
+            print("-" * 40)
+            for entry in brokers:
+                print(f"  Broker: {entry['broker_name']}")
+                if entry['dba']:
+                    print(f"  DBA: {entry['dba']}")
+            print()
+    else:
+        print("No domains were found in multiple data broker rows.")
+    
+    # Summary statistics
+    print("\n" + "=" * 80)
+    print("Summary Statistics")
+    print("=" * 80)
+    total_brokers = sum(len(bs) for bs in domain_to_brokers.values())
+    unique_domains = len(domain_to_brokers)
+    print(f"Total data brokers processed: {total_brokers}")
+    print(f"Unique domains found: {unique_domains}")
+    print(f"Domains shared across brokers: {len(shared_domains)}")
 
 
+def extract_domains(text):
+    """Extract domain names from a text field."""
+    if not text:
+        return set()
+    
+    domains = set()
+    
+    # Find URLs with http/https
+    http_pattern = r'https?://([^/\s]+)'
+    for match in re.finditer(http_pattern, text):
+        domain = match.group(1).lower()
+        domains.add(domain)
+    
+    # Find standalone domains like www.example.com or example.com
+    domain_pattern = r'\b([a-zA-Z0-9](?:[a-zA-Z0-9-]+\.)*[a-zA-Z]{2,}\.[a-zA-Z]{2,})\b'
+    for match in re.finditer(domain_pattern, text):
+        potential_domain = match.group(1).lower()
+        # Skip if it's part of a URL already captured
+        if not any(url in text for url in [f'http://{potential_domain}', f'https://{potential_domain}']):
+            # Skip common false positives
+            if potential_domain not in ['www', 'co', 'com', 'org', 'net', 'io', 'ai']:
+                domains.add(potential_domain)
+    
+    # Handle semicolon-separated lists (e.g., multiple websites)
+    if ';' in text:
+        for part in text.split(';'):
+            domains.update(extract_domains(part))
+    
+    # Handle comma-separated lists in URLs field
+    if ',' in text and len(text.split(',')) > 1:
+        for part in text.split(','):
+            domains.update(extract_domains(part))
+    
+    return domains
 
 
 if __name__ == "__main__":
