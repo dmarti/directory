@@ -14,23 +14,23 @@ from collections import defaultdict
 def read_california_file():
     """Read the CSV file from archive and process data broker information."""
     csv_path = Path(__file__).parent.parent / "archive" / "California Data Broker Registry 2026.csv"
-    
+
     if not csv_path.exists():
         print(f"Error: CSV file not found at {csv_path}")
         return
-    
+
     # Dictionary to track domains and their rows
     domain_to_brokers = defaultdict(list)
-    
+
     with open(csv_path, 'r', encoding='utf-8-sig') as f:
         reader = csv.DictReader(f)
-        
+
         for row in reader:
             broker_name = row.get('Data broker name:', '').strip()
             broker_id = row.get('Broker ID', '').strip()
             dba = row.get('Doing Business As (DBA), if applicable:', '').strip()
             websites_field = row.get('Data broker primary website:', '').strip()
-            
+
             # Extract domains from the primary website field only (first occurrence)
             if websites_field:
                 domains = extract_domains(websites_field)
@@ -41,33 +41,33 @@ def read_california_file():
                         'dba': dba,
                         'website': websites_field
                     })
-    
+
     # Print results
     print("=" * 80)
     print("California Data Broker Registry - Domain Analysis")
     print("=" * 80)
     print()
-    
+
     # Group brokers by shared domains
     shared_domains = {d: bs for d, bs in domain_to_brokers.items() if len(bs) > 1}
-    
+
     if shared_domains:
         print(f"\nFound {len(shared_domains)} domain(s) mentioned in multiple data broker rows:")
         print()
         for domain, brokers in sorted(shared_domains.items()):
             print(f"## Domain: {domain}")
             print()
-            for entry in brokers:
-                print(f"|")
-                print(f"| **Broker ID:** {entry['broker_id']}")
-                print(f"| **Broker:** {entry['broker_name']}")
+            for entry in brokers: # TODO Sort by Broker ID
+                print()
+                print(f"**Broker ID:** {entry['broker_id']}")
+                print(f"**Broker Name:** {entry['broker_name']}")
                 if entry['dba']:
                     print(f"| **DBA:** {entry['dba']}")
-                print(f"|")
+                # TODO also include privacy policy link if present
             print()
     else:
         print("No domains were found in multiple data broker rows.")
-    
+
     # Summary statistics
     print("\n" + "=" * 80)
     print("Summary Statistics")
@@ -83,15 +83,15 @@ def extract_domains(text):
     """Extract domain names from a text field."""
     if not text:
         return set()
-    
+
     domains = set()
-    
+
     # Find URLs with http/https
     http_pattern = r'https?://([^/\s]+)'
     for match in re.finditer(http_pattern, text):
         domain = match.group(1).lower()
         domains.add(domain)
-    
+
     # Find standalone domains like www.example.com or example.com
     domain_pattern = r'\b([a-zA-Z0-9](?:[a-zA-Z0-9-]+\.)*[a-zA-Z]{2,}\.[a-zA-Z]{2,})\b'
     for match in re.finditer(domain_pattern, text):
@@ -101,17 +101,17 @@ def extract_domains(text):
             # Skip common false positives
             if potential_domain not in ['www', 'co', 'com', 'org', 'net', 'io', 'ai']:
                 domains.add(potential_domain)
-    
+
     # Handle semicolon-separated lists (e.g., multiple websites)
     if ';' in text:
         for part in text.split(';'):
             domains.update(extract_domains(part))
-    
+
     # Handle comma-separated lists in URLs field
     if ',' in text and len(text.split(',')) > 1:
         for part in text.split(','):
             domains.update(extract_domains(part))
-    
+
     return domains
 
 
