@@ -30,6 +30,7 @@ def read_california_file():
             broker_id = row.get('Broker ID', '').strip()
             dba = row.get('Doing Business As (DBA), if applicable:', '').strip()
             websites_field = row.get('Data broker primary website:', '').strip()
+            privacy_policy_url = row.get("Data broker's primary website that contains details on how consumers can exercise their CA Consumer Privacy rights:", '').strip()
 
             # Extract domains from the primary website field only (first occurrence)
             if websites_field:
@@ -39,7 +40,8 @@ def read_california_file():
                         'broker_id': broker_id,
                         'broker_name': broker_name,
                         'dba': dba,
-                        'website': websites_field
+                        'website': websites_field,
+                        'privacy_policy_url': privacy_policy_url
                     })
 
     # Print results
@@ -57,14 +59,15 @@ def read_california_file():
         for domain, brokers in sorted(shared_domains.items()):
             print(f"## Domain: {domain}")
             print()
-            for entry in brokers: # TODO Sort by Broker ID
-                print()
+            # Sort by Broker ID
+            for entry in sorted(brokers, key=lambda x: x['broker_id']):
                 print(f"**Broker ID:** {entry['broker_id']}")
                 print(f"**Broker Name:** {entry['broker_name']}")
                 if entry['dba']:
-                    print(f"| **DBA:** {entry['dba']}")
-                # TODO also include privacy policy link if present
-            print()
+                    print(f"**DBA:** {entry['dba']}")
+                if entry['privacy_policy_url']:
+                    print(f"**Privacy Policy:** {entry['privacy_policy_url']}")
+                print()
     else:
         print("No domains were found in multiple data broker rows.")
 
