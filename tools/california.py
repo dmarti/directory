@@ -56,10 +56,10 @@ def read_california_file():
     if shared_domains:
         print(f"\nFound {len(shared_domains)} domain(s) mentioned in multiple data broker rows:")
         print()
+        # Sort by Broker ID
         for domain, brokers in sorted(shared_domains.items()):
             print(f"## Domain: {domain}")
             print()
-            # Sort by Broker ID
             for entry in sorted(brokers, key=lambda x: x['broker_id']):
                 print(f"**Broker ID:** {entry['broker_id']}")
                 print(f"**Broker Name:** {entry['broker_name']}")
@@ -88,22 +88,25 @@ def extract_domains(text):
         return set()
 
     domains = set()
-
-    # Find URLs with http/https
+    
+    # Extract full URLs first - these are the authoritative domain sources
     http_pattern = r'https?://([^/\s]+)'
     for match in re.finditer(http_pattern, text):
-        domain = match.group(1).lower()
-        domains.add(domain)
+        domains.add(match.group(1).lower())
 
     # Find standalone domains like www.example.com or example.com
+    # Only add if NOT a substring of an already-captured domain
     domain_pattern = r'\b([a-zA-Z0-9](?:[a-zA-Z0-9-]+\.)*[a-zA-Z]{2,}\.[a-zA-Z]{2,})\b'
     for match in re.finditer(domain_pattern, text):
         potential_domain = match.group(1).lower()
         # Skip if it's part of a URL already captured
-        if not any(url in text for url in [f'http://{potential_domain}', f'https://{potential_domain}']):
-            # Skip common false positives
-            if potential_domain not in ['www', 'co', 'com', 'org', 'net', 'io', 'ai']:
-                domains.add(potential_domain)
+        already_have = any(domain.endswith(potential_domain) or potential_domain in domain for domain in domains if domain != potential_domain)
+        if already_have:
+            continue
+        # Skip common false positives
+        if potential_domain in ['www', 'co', 'com', 'org', 'net', 'io', 'ai']:
+            continue
+        domains.add(potential_domain)
 
     # Handle semicolon-separated lists (e.g., multiple websites)
     if ';' in text:
