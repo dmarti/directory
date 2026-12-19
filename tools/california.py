@@ -14,6 +14,7 @@ from collections import defaultdict
 def read_california_file():
     """Read the CSV file from archive and process data broker information."""
     csv_path = os.path.join(
+        # FIXME use Pathlib for all code that handles file and directory names
         os.path.dirname(os.path.dirname(__file__)),
         "archive",
         "California Data Broker Registry 2026.csv"
@@ -45,6 +46,7 @@ def read_california_file():
                     })
     
     # Print results
+    # FIXME Format as Markdown
     print("=" * 80)
     print("California Data Broker Registry - Domain Analysis")
     print("=" * 80)
@@ -60,6 +62,7 @@ def read_california_file():
             print(f"Domain: {domain}")
             print("-" * 40)
             for entry in brokers:
+                # FIXME: include the line number for each broker entry
                 print(f"  Broker: {entry['broker_name']}")
                 if entry['dba']:
                     print(f"  DBA: {entry['dba']}")
@@ -100,17 +103,17 @@ def extract_domains(text):
             # Skip common false positives
             if potential_domain not in ['www', 'co', 'com', 'org', 'net', 'io', 'ai']:
                 domains.add(potential_domain)
-    
+
     # Handle semicolon-separated lists (e.g., multiple websites)
     if ';' in text:
         for part in text.split(';'):
             domains.update(extract_domains(part))
-    
+
     # Handle comma-separated lists in URLs field
     if ',' in text and len(text.split(',')) > 1:
         for part in text.split(','):
             domains.update(extract_domains(part))
-    
+
     return domains
 
 
