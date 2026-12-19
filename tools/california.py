@@ -6,32 +6,28 @@ Reads the California Data Broker Registry CSV file and extracts domain informati
 """
 
 import csv
-import os
+from pathlib import Path
 import re
 from collections import defaultdict
 
 
 def read_california_file():
     """Read the CSV file from archive and process data broker information."""
-    csv_path = os.path.join(
-        # FIXME use Pathlib for all code that handles file and directory names
-        os.path.dirname(os.path.dirname(__file__)),
-        "archive",
-        "California Data Broker Registry 2026.csv"
-    )
+    csv_path = Path(__file__).parent.parent / "archive" / "California Data Broker Registry 2026.csv"
     
-    if not os.path.exists(csv_path):
+    if not csv_path.exists():
         print(f"Error: CSV file not found at {csv_path}")
         return
     
     # Dictionary to track domains and their rows
     domain_to_brokers = defaultdict(list)
     
-    with open(csv_path, 'r', encoding='utf-8') as f:
+    with open(csv_path, 'r', encoding='utf-8-sig') as f:
         reader = csv.DictReader(f)
         
         for row in reader:
             broker_name = row.get('Data broker name:', '').strip()
+            broker_id = row.get('Broker ID', '').strip()
             dba = row.get('Doing Business As (DBA), if applicable:', '').strip()
             websites_field = row.get('Data broker primary website:', '').strip()
             
@@ -40,13 +36,13 @@ def read_california_file():
                 domains = extract_domains(websites_field)
                 for domain in domains:
                     domain_to_brokers[domain].append({
+                        'broker_id': broker_id,
                         'broker_name': broker_name,
                         'dba': dba,
                         'website': websites_field
                     })
     
     # Print results
-    # FIXME Format as Markdown
     print("=" * 80)
     print("California Data Broker Registry - Domain Analysis")
     print("=" * 80)
@@ -59,13 +55,15 @@ def read_california_file():
         print(f"\nFound {len(shared_domains)} domain(s) mentioned in multiple data broker rows:")
         print()
         for domain, brokers in sorted(shared_domains.items()):
-            print(f"Domain: {domain}")
-            print("-" * 40)
+            print(f"## Domain: {domain}")
+            print()
             for entry in brokers:
-                # FIXME: include the line number for each broker entry
-                print(f"  Broker: {entry['broker_name']}")
+                print(f"|")
+                print(f"| **Broker ID:** {entry['broker_id']}")
+                print(f"| **Broker:** {entry['broker_name']}")
                 if entry['dba']:
-                    print(f"  DBA: {entry['dba']}")
+                    print(f"| **DBA:** {entry['dba']}")
+                print(f"|")
             print()
     else:
         print("No domains were found in multiple data broker rows.")
@@ -103,17 +101,17 @@ def extract_domains(text):
             # Skip common false positives
             if potential_domain not in ['www', 'co', 'com', 'org', 'net', 'io', 'ai']:
                 domains.add(potential_domain)
-
+    
     # Handle semicolon-separated lists (e.g., multiple websites)
     if ';' in text:
         for part in text.split(';'):
             domains.update(extract_domains(part))
-
+    
     # Handle comma-separated lists in URLs field
     if ',' in text and len(text.split(',')) > 1:
         for part in text.split(','):
             domains.update(extract_domains(part))
-
+    
     return domains
 
 
