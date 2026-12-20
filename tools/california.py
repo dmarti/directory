@@ -147,8 +147,9 @@ def extract_domains(text):
     http_pattern = r"https?://([^/\s]+)"
     for match in re.finditer(http_pattern, text):
         domain = match.group(1).lower()
-        domains.add(domain)
-        return domains  # If we found a full URL, that's the authoritative domain
+        domain = tldextract.extract(domain).top_domain_under_public_suffix
+        if domain:
+            domains.add(domain)
 
     # For plain domains (without http/https), extract the domain
     # Only match complete domains, not substrings within other domains
@@ -160,9 +161,8 @@ def extract_domains(text):
             continue
         # Get the top-level domain, if present, without "www" or other hostnames
         potential_domain = tldextract.extract(potential_domain).top_domain_under_public_suffix
-        if not potential_domain:
-            continue
-        domains.add(potential_domain)
+        if potential_domain:
+            domains.add(potential_domain)
 
     return domains
 
