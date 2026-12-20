@@ -1,5 +1,3 @@
-
-
 ## Repository layout
 
  * archive: downloaded files kept permanently.
@@ -13,8 +11,26 @@
 
 ## Developer info
 
-FIXME: list all dependencies
+### Dependencies
 
-FIXME: include the one most convenient way to run all tests
+The project uses Python 3 with the following dependencies:
 
-FIXME: include instructions for how to re-run one failing test
+- `pytest` - Testing framework
+- `black` - Code formatter
+
+### Running tests
+
+Run all tests:
+```bash
+cd tools && python3 -m pytest -v
+```
+
+Run a specific test:
+```bash
+cd tools && python3 -m pytest -v test_common.py::TestToEscapedName::test_simple_filename
+```
+
+Run a specific test class:
+```bash
+cd tools && python3 -m pytest -v test_common.py::TestToEscapedName
+```
