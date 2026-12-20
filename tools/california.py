@@ -10,6 +10,7 @@ from pathlib import Path
 import re
 from collections import defaultdict
 
+from common import to_escaped_name
 
 def read_california_file():
     """Read the CSV file from archive and process data broker information."""
@@ -43,6 +44,13 @@ def read_california_file():
                         'website': websites_field,
                         'privacy_policy_url': privacy_policy_url
                     })
+
+# TODO for all domains that are _not_ found in more than one data broker
+# record, write a file under `tmp` in the project directory, with the filename
+# set to that domain -- containing
+# a line for each non-blank column in the CSV file. Line should be in the form key: value
+# with the key equal to the column header and the value equal to the info in
+# that cell
 
     # Print results
     print("=" * 80)
