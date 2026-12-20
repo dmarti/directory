@@ -10,7 +10,11 @@ import json
 import re
 from pathlib import Path
 from collections import defaultdict
+import tldextract
 
+def get_tld(host):
+    tld = tldextract.extract(host).top_domain_under_public_suffix
+    return tld if tld else host
 
 def find_latest_vendor_list():
     """Find the most recent vendor-list.json in archive/tcfv3."""
@@ -43,16 +47,16 @@ def extract_domains_from_url(url):
     http_pattern = r"https?://([^/\s]+)"
     for match in re.finditer(http_pattern, url):
         domain = match.group(1).lower()
-        domains.add(domain)
+        domains.add(get_tld(domain))
 
     # Also check for plain URLs in privacy or legIntClaim fields
     # e.g., "https://example.com/privacy" or "https://example.com/privacy#section"
     domain_pattern = r"https?://([^/\s#]+)"
     for match in re.finditer(domain_pattern, url):
         domain = match.group(1).lower()
-        domains.add(domain)
+        domains.add(get_tld(domain))
 
-    return domains
+    return tlds
 
 
 def process_vendor_list(json_path):
@@ -130,6 +134,9 @@ def process_vendor_list(json_path):
         print(f"\n{domain}")
         for v in sorted(vendors_list, key=lambda x: x["id"]):
             print(f"  [{v['id']}] {v['name']} ({v['url_type']})")
+
+# TODO For each domain, write a file under tmp/tcfv3 with a filename equal to
+# the domain, and colon-separated lines including the vendor ID and all URLs.
 
 
 def main():
