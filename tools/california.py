@@ -9,6 +9,7 @@ import csv
 from pathlib import Path
 import re
 from collections import defaultdict
+import tldextract
 
 from common import to_escaped_name
 
@@ -157,9 +158,9 @@ def extract_domains(text):
         # Skip common false positives
         if potential_domain in ["www", "co", "com", "org", "net", "io", "ai"]:
             continue
-        # Skip if it's a subdomain-like term (substring of a real domain)
-        # e.g., "search" from "freepeople-search.com"
-        if "-" in text or "_" in text:
+        # Get the top-level domain, if present, without "www" or other hostnames
+        potential_domain = tldextract.extract(potential_domain).top_domain_under_public_suffix
+        if not potential_domain:
             continue
         domains.add(potential_domain)
 
