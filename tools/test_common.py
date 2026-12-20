@@ -17,7 +17,7 @@ class TestToEscapedName:
 
     def test_filename_with_special_chars(self):
         """Test that special characters are replaced with dashes."""
-        assert to_escaped_name("file@name#.txt") == "file-name-.txt"
+        assert to_escaped_name("file@name#.txt") == "file-name.txt"
 
     def test_lowercase_conversion(self):
         """Test that both name and extension are converted to lowercase."""
@@ -47,6 +47,21 @@ class TestToEscapedName:
     def test_multiple_special_chars(self):
         """Test multiple consecutive special characters."""
         assert to_escaped_name("file!!!name.txt") == "file-name.txt"
+
+    def test_begin_special_chars(self):
+        """Test filename beginning with special characters."""
+        assert to_escaped_name("(*filename.txt") == "filename.txt"
+
+    def test_end_special_chars(self):
+        """Test filename ending with special characters."""
+        assert to_escaped_name("filename!!.txt") == "filename.txt"
+
+    def test_end_special_char_no_extension(self):
+        """Test filename ending with special characters."""
+        assert to_escaped_name("filename.") == "filename"
+
+
+    #TODO add tests for filenames without extensions.
 
 
 if __name__ == "__main__":
