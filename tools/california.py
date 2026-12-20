@@ -47,7 +47,7 @@ def read_california_file():
 
 # TODO for all domains that are _not_ found in more than one data broker
 # record, write a file under `tmp` in the project directory, with the filename
-# set to that domain -- containing
+# set to "tmp/california/" + that domain -- containing
 # a line for each non-blank column in the CSV file. Line should be in the form key: value
 # with the key equal to the column header and the value equal to the info in
 # that cell
