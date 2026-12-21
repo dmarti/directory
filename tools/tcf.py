@@ -12,9 +12,11 @@ from pathlib import Path
 from collections import defaultdict
 import tldextract
 
+
 def get_tld(host):
     tld = tldextract.extract(host).top_domain_under_public_suffix
     return tld if tld else host
+
 
 def find_latest_vendor_list():
     """Find the most recent vendor-list.json in archive/tcfv3."""
@@ -56,7 +58,7 @@ def extract_domains_from_url(url):
         domain = match.group(1).lower()
         domains.add(get_tld(domain))
 
-    return tlds
+    return domains
 
 
 def process_vendor_list(json_path):
@@ -135,8 +137,18 @@ def process_vendor_list(json_path):
         for v in sorted(vendors_list, key=lambda x: x["id"]):
             print(f"  [{v['id']}] {v['name']} ({v['url_type']})")
 
-# TODO For each domain, write a file under tmp/tcfv3 with a filename equal to
-# the domain, and colon-separated lines including the vendor ID and all URLs.
+    # Write output files for each domain
+    output_dir = Path(__file__).parent.parent / "tmp" / "tcfv3"
+    output_dir.mkdir(parents=True, exist_ok=True)
+
+    for domain, vendors_list in domain_to_vendors.items():
+        output_file = output_dir / domain
+        with open(output_file, "w", encoding="utf-8") as f:
+            for v in sorted(vendors_list, key=lambda x: x["id"]):
+                f.write(f"{v['id']}:{v['url']}\n")
+
+    print()
+    print(f"Output files written to: {output_dir}")
 
 
 def main():
