@@ -1,12 +1,18 @@
 # Development rules
 
+ * When starting a new session in this project, address all TODO and FIXME items first.  TODOs and FIXMEs may be in comments or in separate files.
+
+ * After doing TODO and FIXME items, commit the completed work.
+
  * Communicate tersely and accurately.
+
+ * Write accurate but brief commit messages.
 
  * Do not make assertions that the project is production-ready or suitable for a specific purpose.
 
  * Do not use any emoji characters.
 
- * Use ASCII only, unless Unicode characters are already present in a file, or required to spell a person's name.
+ * Use ASCII only, unless Unicode characters are already present in a file, or required to spell the name of a person or place.
 
  * Add unit tests for any new functionality.
 
