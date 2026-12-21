@@ -10,6 +10,8 @@ import re
 from pathlib import Path
 from html.parser import HTMLParser
 
+import tldextract
+
 
 class IABMemberParser(HTMLParser):
     """Parser to extract IAB member companies from HTML."""
@@ -69,6 +71,11 @@ def extract_domain_from_url(url):
     """Extract the domain from a URL."""
     if not url:
         return ""
+
+    # Try extracting TLD first
+    extracted = tldextract.extract(url).top_domain_under_public_suffix
+    if extracted and extracted != url:
+        return extracted
 
     # Match URLs with http/https
     http_pattern = r"https?://([^/\s]+)"
