@@ -8,74 +8,14 @@ company name and domain.
 
 import re
 from pathlib import Path
-from html.parser import HTMLParser
 
 import tldextract
-
-
-class IABMemberParser(HTMLParser):
-    """Parser to extract IAB member companies from HTML."""
-
-    def __init__(self):
-        super().__init__()
-        self.members = []
-        self.current_member = None
-        self.in_company_wrapper = False
-        self.current_href = None
-
-    def handle_starttag(self, tag, attrs):
-        attrs_dict = dict(attrs)
-
-        if tag == "a":
-            # Check if this is a company link
-            href = attrs_dict.get("href", "")
-            if href and not href.startswith("http://browsehappy.com"):
-                # Check if it's inside a company-wrapper or has company-name parent
-                self.current_href = href
-
-        if tag == "div":
-            classes = attrs_dict.get("class", "")
-            if "company-wrapper" in classes:
-                self.in_company_wrapper = True
-
-    def handle_endtag(self, tag):
-        if tag == "div" and self.in_company_wrapper:
-            self.in_company_wrapper = False
-            if self.current_member:
-                self.members.append(self.current_member)
-                self.current_member = None
-            self.current_href = None
-
-    def handle_data(self, data):
-        data = data.strip()
-        if not data:
-            return
-
-        # Look for company name in img alt attribute context
-        # This is handled by the data inside company-name divs with img alt
-        if self.in_company_wrapper and self.current_href:
-            # Check if this data is an alt text
-            pass
-
-    def handle_startendtag(self, tag, attrs):
-        """Handle self-closing tags like <img>."""
-        attrs_dict = dict(attrs)
-
-        if tag == "img" and self.in_company_wrapper:
-            alt = attrs_dict.get("alt", "")
-            if alt:
-                self.current_member = {"name": alt, "domain": self.current_href}
 
 
 def extract_domain_from_url(url):
     """Extract the domain from a URL."""
     if not url:
         return ""
-
-    # Try extracting TLD first
-    extracted = tldextract.extract(url).top_domain_under_public_suffix
-    if extracted and extracted != url:
-        return extracted
 
     # Match URLs with http/https
     http_pattern = r"https?://([^/\s]+)"
@@ -84,6 +24,26 @@ def extract_domain_from_url(url):
         return match.group(1).lower()
 
     return url
+
+
+def extract_name_from_url(url):
+    """Extract a company name from a URL as a fallback when no alt text is present."""
+    if not url:
+        return ""
+
+    # Remove protocol
+    url = re.sub(r"^https?://", "", url)
+
+    # Remove www. prefix
+    url = re.sub(r"^www\.", "", url)
+
+    # Split by dots and take the first part
+    parts = url.split(".")
+    if parts:
+        name = parts[0].replace("-", " ").replace("_", " ").title()
+        return name
+
+    return ""
 
 
 def parse_iab_members(html_path):
@@ -95,32 +55,35 @@ def parse_iab_members(html_path):
 
     # Find all company entries
     # Pattern: <a href=...><div class="company-spacer"><div class="company-name ..."><img alt="Company Name"></div></div></a>
-    # Also handle entries without img alt
+    # Also handle entries with company-name div text or base64 images
 
-    # Split by company-wrapper divs
+    # Split by company-wrapper divs (handle various quote styles)
     wrapper_pattern = (
-        r'<div class="uk-width-1-[^"]*company-wrapper[^"]*"[^>]*>.*?</div>'
+        r'<div class=["\x27][^"\x27]*company-wrapper[^"\x27]*["\x27][^>]*>.*?</div>'
     )
 
     for match in re.finditer(wrapper_pattern, content, re.DOTALL):
         wrapper = match.group(0)
 
         # Extract href from the <a> tag
-        href_match = re.search(r'<a href=(["\']?)([^"\'>\s]+)\1', wrapper)
+        href_match = re.search(r'<a href=(["\x27]?)([^\x27">\s]+)\1', wrapper)
         href = href_match.group(2) if href_match else ""
 
         # Extract company name from img alt or from company-name div
-        alt_match = re.search(r'<img[^>]+alt=["\']([^"\']+)["\']', wrapper)
+        # Handle various quote styles for class attribute
+        alt_match = re.search(r'<img[^>]+alt=(["\x27])([^\x27"]+)\1', wrapper)
         name_div_match = re.search(
-            r'<div class="company-name[^"]*">([^<]+)</div>', wrapper
+            r'<div class=["\x27]?company-name["\x27]*>([^<]+)</div>', wrapper
         )
 
+        name = ""
         if alt_match:
-            name = alt_match.group(1)
+            name = alt_match.group(2)
         elif name_div_match:
             name = name_div_match.group(1).strip()
         else:
-            name = ""
+            # Fallback: extract name from URL
+            name = extract_name_from_url(href)
 
         if name or href:
             domain = extract_domain_from_url(href)

@@ -6,7 +6,11 @@ from pathlib import Path
 import tempfile
 import os
 
-from iab import extract_domain_from_url, parse_iab_members
+from iab import (
+    extract_domain_from_url,
+    parse_iab_members,
+    extract_name_from_url,
+)
 
 
 class TestExtractDomainFromUrl:
@@ -51,6 +55,35 @@ class TestExtractDomainFromUrl:
         """Test with relative URL."""
         result = extract_domain_from_url("/path/to/page")
         assert result == "/path/to/page"
+
+
+class TestExtractNameFromUrl:
+    """Tests for the extract_name_from_url function."""
+
+    def test_extract_name_from_simple_url(self):
+        """Test with a simple URL."""
+        result = extract_name_from_url("https://example.com")
+        assert result == "Example"
+
+    def test_extract_name_from_url_with_subdomain(self):
+        """Test with a URL that has a subdomain."""
+        result = extract_name_from_url("https://abcnews.go.com")
+        assert result == "Abcnews"
+
+    def test_extract_name_from_www_url(self):
+        """Test with www prefix."""
+        result = extract_name_from_url("https://www.example.com")
+        assert result == "Example"
+
+    def test_extract_name_with_hyphen(self):
+        """Test with hyphenated domain."""
+        result = extract_name_from_url("https://my-company.com")
+        assert result == "My Company"
+
+    def test_extract_name_empty_url(self):
+        """Test with empty URL."""
+        result = extract_name_from_url("")
+        assert result == ""
 
 
 class TestParseIabMembers:
@@ -155,6 +188,35 @@ class TestParseIabMembers:
             assert len(members) == 2
             assert members[0]["name"] == "Company One"
             assert members[1]["name"] == "Company Two"
+        finally:
+            os.unlink(temp_path)
+
+    def test_parse_company_with_only_base64_image(self):
+        """Test parsing company with base64 image (no alt text)."""
+        sample_html = """
+        <html>
+        <body>
+        <div class="uk-width-1-2 company-wrapper">
+            <a href=https://www.33across.com>
+                <div class="company-spacer">
+                    <div class="company-name company-logo">
+                        <img src="data:image/png;base64,abc123">
+                    </div>
+                </div>
+            </a>
+        </div>
+        </body>
+        </html>
+        """
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".html", delete=False) as f:
+            f.write(sample_html)
+            temp_path = f.name
+
+        try:
+            members = parse_iab_members(temp_path)
+            assert len(members) == 1
+            assert members[0]["name"] == "33Across"
+            assert members[0]["domain"] == "www.33across.com"
         finally:
             os.unlink(temp_path)
 
