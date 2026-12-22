@@ -17,34 +17,17 @@ def extract_domain_from_url(url):
     if not url:
         return ""
 
+    # Prefer the TLD if found.
+    tld = tldextract.extract(url).top_domain_under_public_suffix
+    if tld and tld != url:
+        return tld
+
     # Match URLs with http/https
     http_pattern = r"https?://([^/\s]+)"
     match = re.search(http_pattern, url)
     if match:
         return match.group(1).lower()
-
     return url
-
-
-def extract_name_from_url(url):
-    """Extract a company name from a URL as a fallback when no alt text is present."""
-    if not url:
-        return ""
-
-    # Remove protocol
-    url = re.sub(r"^https?://", "", url)
-
-    # Remove www. prefix
-    url = re.sub(r"^www\.", "", url)
-
-    # Split by dots and take the first part
-    parts = url.split(".")
-    if parts:
-        name = parts[0].replace("-", " ").replace("_", " ").title()
-        return name
-
-    return ""
-
 
 def parse_iab_members(html_path):
     """Parse the IAB members HTML file and return list of members."""
@@ -82,8 +65,8 @@ def parse_iab_members(html_path):
         elif name_div_match:
             name = name_div_match.group(1).strip()
         else:
-            # Fallback: extract name from URL
-            name = extract_name_from_url(href)
+            # Fallback: do not try to guess a name
+            name = "[name not found]"
 
         if name or href:
             domain = extract_domain_from_url(href)
@@ -104,8 +87,8 @@ def write_member_files(members, output_dir):
 
         output_file = output_dir / filename
         with open(output_file, "w", encoding="utf-8") as f:
-            f.write(f"{member['name']}\n")
-            f.write(f"{member['url']}\n")
+            f.write(f"iab-member: {member['name']}\n")
+            f.write(f"iab-member-url: {member['url']}\n")
 
 
 def main():

@@ -33,6 +33,8 @@ def read_california_file():
         reader = csv.DictReader(f)
 
         for row in reader:
+            # TODO Strip trailing colons from keys. For example, remove the
+            # colon from the end of "Data broker name:"
             broker_name = row.get("Data broker name:", "").strip()
             broker_id = row.get("Broker ID", "").strip()
             dba = row.get("Doing Business As (DBA), if applicable:", "").strip()
@@ -78,6 +80,7 @@ def read_california_file():
         with open(output_file, "w", encoding="utf-8") as f:
             entry = brokers[0]
             for key, value in entry["row_data"].items():
+                # TODO Replace <>& characters in value with HTML entities. Replace newline characters with <br>
                 if value and value.strip():
                     f.write(f"{key}: {value.strip()}\n")
 
