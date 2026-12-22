@@ -10,6 +10,7 @@ from iab import (
     extract_domain_from_url,
     parse_iab_members,
     extract_name_from_url,
+    write_member_files,
 )
 
 
@@ -84,6 +85,76 @@ class TestExtractNameFromUrl:
         """Test with empty URL."""
         result = extract_name_from_url("")
         assert result == ""
+
+
+class TestWriteMemberFiles:
+    """Tests for the write_member_files function."""
+
+    def test_write_single_member_file(self):
+        """Test writing a single member file."""
+        members = [
+            {
+                "name": "Example Corp",
+                "domain": "example.com",
+                "url": "https://example.com",
+            }
+        ]
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            output_dir = Path(tmpdir) / "iab"
+            write_member_files(members, output_dir)
+
+            # Check file was created
+            output_file = output_dir / "example.com"
+            assert output_file.exists()
+
+            # Check file contents
+            content = output_file.read_text()
+            assert "Example Corp" in content
+            assert "https://example.com" in content
+
+    def test_write_multiple_member_files(self):
+        """Test writing multiple member files."""
+        members = [
+            {
+                "name": "Company One",
+                "domain": "company1.com",
+                "url": "https://company1.com",
+            },
+            {
+                "name": "Company Two",
+                "domain": "company2.com",
+                "url": "https://company2.com",
+            },
+        ]
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            output_dir = Path(tmpdir) / "iab"
+            write_member_files(members, output_dir)
+
+            # Check both files were created
+            assert (output_dir / "company1.com").exists()
+            assert (output_dir / "company2.com").exists()
+
+            # Check file contents
+            content1 = (output_dir / "company1.com").read_text()
+            assert "Company One" in content1
+
+            content2 = (output_dir / "company2.com").read_text()
+            assert "Company Two" in content2
+
+    def test_write_member_files_skip_empty_domain(self):
+        """Test that members with empty domain are skipped."""
+        members = [
+            {"name": "No Domain", "domain": "", "url": ""},
+        ]
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            output_dir = Path(tmpdir) / "iab"
+            write_member_files(members, output_dir)
+
+            # No files should be created
+            assert len(list(output_dir.iterdir())) == 0
 
 
 class TestParseIabMembers:

@@ -92,6 +92,22 @@ def parse_iab_members(html_path):
     return members
 
 
+def write_member_files(members, output_dir):
+    """Write a file for each member under the output directory."""
+    output_dir.mkdir(parents=True, exist_ok=True)
+
+    for member in members:
+        # Use domain as filename
+        filename = member["domain"]
+        if not filename:
+            continue
+
+        output_file = output_dir / filename
+        with open(output_file, "w", encoding="utf-8") as f:
+            f.write(f"{member['name']}\n")
+            f.write(f"{member['url']}\n")
+
+
 def main():
     """Main entry point."""
     html_path = Path(__file__).parent.parent / "archive" / "iab-members.html"
@@ -105,13 +121,17 @@ def main():
     print(f"Found {len(members)} IAB members")
     print()
 
+    # Write output files for each member
+    output_dir = Path(__file__).parent.parent / "tmp" / "iab"
+    write_member_files(members, output_dir)
+
     for member in members:
         name = member["name"] if member["name"] else "N/A"
         domain = member["domain"] if member["domain"] else "N/A"
         print(f"{name}: {domain}")
-    # TODO For each member found, write a file under tmp/iab with the name set
-    # to the domain name and the member name and full URL as colon-separated
-    # lines
+
+    print()
+    print(f"Output files written to: {output_dir}")
 
 
 if __name__ == "__main__":
