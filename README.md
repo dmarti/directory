@@ -1,3 +1,18 @@
+# Directory
+
+This is a directory of companies in the surveillance advertising industry.
+
+Sources include
+
+ * California data broker registry
+
+ * Interactive Advertising Bureau member list
+
+ * Transparency and Consent Framework vendor list
+
+#TODO suggest additional sources
+
+
 ## Repository layout
 
  * archive: downloaded files kept permanently.
@@ -6,7 +21,7 @@
 
  * tmp: Temporary files built from content in archive
 
- * tools: Scrips for processing
+ * tools: Scripts for processing of archive files
 
 
 ## Developer info

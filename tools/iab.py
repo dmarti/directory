@@ -109,6 +109,9 @@ def main():
         name = member["name"] if member["name"] else "N/A"
         domain = member["domain"] if member["domain"] else "N/A"
         print(f"{name}: {domain}")
+    # TODO For each member found, write a file under tmp/iab with the name set
+    # to the domain name and the member name and full URL as colon-separated
+    # lines
 
 
 if __name__ == "__main__":
